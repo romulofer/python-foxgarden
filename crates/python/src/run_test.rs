@@ -78,3 +78,12 @@ fn a_test_run_hands_the_node_id_to_pytest_through_the_interpreter() {
     assert_eq!(args, ["-m", "pytest", "/p/test_calc.py::TestCalc::test_adds", report.as_str()]);
     assert_eq!(command.get_current_dir(), Some(dir.path()));
 }
+
+#[test]
+fn a_test_run_starts_without_the_report_of_the_last_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let report = junit::report_path(dir.path());
+    std::fs::write(&report, "<testsuite/>").unwrap();
+    let _ = test_command(dir.path(), "/p/test_calc.py");
+    assert!(!report.exists());
+}

@@ -10,7 +10,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
-use fg_extension::{TestCase, TestOutcome};
+use fg_extension::{TestCase, TestFailureLocation, TestOutcome};
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
@@ -27,6 +27,23 @@ pub(crate) fn report_path(project_root: &Path) -> PathBuf {
 /// report (pytest missing from the interpreter) or one that is not XML.
 pub(crate) fn results(project_root: &Path) -> Vec<TestCase> {
     std::fs::read_to_string(report_path(project_root)).ok().and_then(|xml| parse(&xml).ok()).unwrap_or_default()
+}
+
+/// Where `case` failed: the first frame of its traceback that points into a
+/// file of the project. pytest ends each frame with `path:line: reason`
+/// (the path relative to the directory it ran in, the project root), so the
+/// first such line is the test itself and the later ones are what it called.
+pub(crate) fn failure_location(project_root: &Path, case: &TestCase) -> Option<TestFailureLocation> {
+    case.detail.as_deref()?.lines().find_map(|line| {
+        let (file, rest) = line.split_once(".py:")?;
+        let (number, reason) = rest.split_once(':')?;
+        let line = number.parse::<usize>().ok().filter(|&line| line > 0)?;
+        // A frame's reason follows its colon; a stray `x.py:3:` inside a
+        // message has no space after it.
+        reason.starts_with(' ').then_some(())?;
+        let path = project_root.join(format!("{file}.py"));
+        path.is_file().then_some(TestFailureLocation { path, line })
+    })
 }
 
 /// Parses one report. Pure.

@@ -79,3 +79,46 @@ fn each_project_has_a_report_of_its_own() {
     assert_ne!(report_path(Path::new("/a")), report_path(Path::new("/b")));
     assert_eq!(report_path(Path::new("/a")), report_path(Path::new("/a")));
 }
+
+fn failed(detail: &str) -> TestCase {
+    TestCase {
+        classname: "test_calc.TestCalc".to_string(),
+        name: "test_subtracts".to_string(),
+        outcome: TestOutcome::Failed,
+        detail: Some(detail.to_string()),
+    }
+}
+
+#[test]
+fn a_failure_jumps_to_the_test_frame_of_its_traceback() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("test_calc.py"), "").unwrap();
+    std::fs::write(dir.path().join("calc.py"), "").unwrap();
+    let case = failed("boom\n    def test_subtracts():\n>       sub(1)\n\ntest_calc.py:7: \ncalc.py:3: in sub\n    raise ValueError\nE   ValueError\n");
+    let at = failure_location(dir.path(), &case).unwrap();
+    assert_eq!((at.path, at.line), (dir.path().join("test_calc.py"), 7));
+}
+
+#[test]
+fn a_frame_in_a_file_outside_the_project_is_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("test_calc.py"), "").unwrap();
+    let case = failed("/usr/lib/python3/site.py:9: Boom\ntest_calc.py:12: AssertionError");
+    let at = failure_location(dir.path(), &case).unwrap();
+    assert_eq!((at.path, at.line), (dir.path().join("test_calc.py"), 12));
+}
+
+#[test]
+fn a_failure_with_no_frame_has_no_location() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(failure_location(dir.path(), &failed("assert 1 == 2")).is_none());
+    let mut passed = failed("");
+    passed.detail = None;
+    assert!(failure_location(dir.path(), &passed).is_none());
+}
+
+#[test]
+fn a_frame_in_a_file_that_is_gone_has_no_location() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(failure_location(dir.path(), &failed("test_gone.py:4: AssertionError")).is_none());
+}

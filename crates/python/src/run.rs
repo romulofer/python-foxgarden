@@ -56,6 +56,9 @@ pub(crate) fn command(project_root: &Path, run: &RunSpec) -> CommandSpec {
 /// or `file::Class::test`) through the project's interpreter, which is what
 /// puts the project's own packages on the path.
 pub(crate) fn test_command(project_root: &Path, node_id: &str) -> CommandSpec {
+    // The command is built to be run at once. A run that writes no report
+    // (pytest missing from the interpreter) must not show the last run's.
+    let _ = std::fs::remove_file(junit::report_path(project_root));
     CommandSpec::new(interpreter(project_root), project_root.to_path_buf())
         .args(["-m", "pytest", node_id])
         .arg(format!("--junitxml={}", junit::report_path(project_root).display()))

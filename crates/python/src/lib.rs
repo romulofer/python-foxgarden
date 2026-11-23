@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use fg_extension::{
-    TestCase,
+    TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
     GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunSpec, RunTarget,
 };
@@ -85,6 +85,10 @@ impl Extension for PythonExtension {
 
     fn test_results(&self, tool_id: &str, project_root: &Path) -> Vec<TestCase> {
         if tool_id == PYTHON_TOOL { junit::results(project_root) } else { Vec::new() }
+    }
+
+    fn test_failure_location(&self, tool_id: &str, project_root: &Path, case: &TestCase) -> Option<TestFailureLocation> {
+        (tool_id == PYTHON_TOOL).then(|| junit::failure_location(project_root, case)).flatten()
     }
 
     fn resolve_server_start(&self, server_id: &str, context: &ServerStartContext) -> Option<Result<ResolvedServerStart, String>> {
