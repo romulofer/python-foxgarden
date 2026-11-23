@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use fg_extension::{CommandSpec, RunSpec};
 
+use crate::junit;
+
 /// Folders a project keeps its virtual environment in, in the order they are
 /// looked for.
 const ENVIRONMENT_DIRS: [&str; 2] = [".venv", "venv"];
@@ -56,6 +58,7 @@ pub(crate) fn command(project_root: &Path, run: &RunSpec) -> CommandSpec {
 pub(crate) fn test_command(project_root: &Path, node_id: &str) -> CommandSpec {
     CommandSpec::new(interpreter(project_root), project_root.to_path_buf())
         .args(["-m", "pytest", node_id])
+        .arg(format!("--junitxml={}", junit::report_path(project_root).display()))
         .env("PYTHONUNBUFFERED", "1")
 }
 

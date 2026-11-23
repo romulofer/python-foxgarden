@@ -74,6 +74,7 @@ fn a_test_run_hands_the_node_id_to_pytest_through_the_interpreter() {
     let dir = tempfile::tempdir().unwrap();
     let command = test_command(dir.path(), "/p/test_calc.py::TestCalc::test_adds").to_command();
     let args: Vec<_> = command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
-    assert_eq!(args, ["-m", "pytest", "/p/test_calc.py::TestCalc::test_adds"]);
+    let report = format!("--junitxml={}", crate::junit::report_path(dir.path()).display());
+    assert_eq!(args, ["-m", "pytest", "/p/test_calc.py::TestCalc::test_adds", report.as_str()]);
     assert_eq!(command.get_current_dir(), Some(dir.path()));
 }

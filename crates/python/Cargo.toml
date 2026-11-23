@@ -15,6 +15,7 @@ fg-extension = { path = "../../../foxgarden/crates/extension" }
 tree-sitter = "0.26.11"
 tree-sitter-python = "0.25.0"
 serde_json = "1.0.151"
+quick-xml = "0.39.4"
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -8,10 +8,12 @@
 use std::path::Path;
 
 use fg_extension::{
+    TestCase,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
     GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunSpec, RunTarget,
 };
 
+mod junit;
 mod main_guard;
 mod run;
 mod server;
@@ -79,6 +81,10 @@ impl Extension for PythonExtension {
 
     fn test_command(&self, tool_id: &str, project_root: &Path, filter: &str) -> Option<CommandSpec> {
         (tool_id == PYTHON_TOOL).then(|| run::test_command(project_root, filter))
+    }
+
+    fn test_results(&self, tool_id: &str, project_root: &Path) -> Vec<TestCase> {
+        if tool_id == PYTHON_TOOL { junit::results(project_root) } else { Vec::new() }
     }
 
     fn resolve_server_start(&self, server_id: &str, context: &ServerStartContext) -> Option<Result<ResolvedServerStart, String>> {
