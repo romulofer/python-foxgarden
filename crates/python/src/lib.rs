@@ -10,7 +10,7 @@ use std::path::Path;
 use fg_extension::{
     TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
-    GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunSpec, RunTarget,
+    GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
 };
 
 mod junit;
@@ -77,6 +77,11 @@ impl Extension for PythonExtension {
         targets.extend(test_entry::test_targets(tree, source, file));
         targets.sort_by_key(|target| target.line);
         targets
+    }
+
+    /// pytest runs every test of a file named by its path alone.
+    fn file_test_filter(&self, file: &Path, targets: &[RunTarget]) -> Option<String> {
+        targets.iter().any(|target| target.kind != RunKind::Main).then(|| file.display().to_string())
     }
 
     fn test_command(&self, tool_id: &str, project_root: &Path, filter: &str) -> Option<CommandSpec> {

@@ -113,3 +113,14 @@ if __name__ == \"__main__\":\n    test_a()\n";
     let kinds: Vec<_> = targets.iter().map(|t| (t.line, t.kind)).collect();
     assert_eq!(kinds, [(0, fg_extension::RunKind::SingleTest), (4, fg_extension::RunKind::Main)]);
 }
+
+#[test]
+fn a_files_tests_run_by_its_path_and_a_file_with_only_a_main_guard_has_none() {
+    let file = Path::new("/p/test_calc.py");
+    let source = "def test_adds():\n    assert 1\n\nif __name__ == \"__main__\":\n    pass\n";
+    let targets = PythonExtension.run_targets(PYTHON, &parse(source), source, file);
+    assert_eq!(PythonExtension.file_test_filter(file, &targets).as_deref(), Some("/p/test_calc.py"));
+    let main_only: Vec<_> = targets.into_iter().filter(|t| t.kind == RunKind::Main).collect();
+    assert_eq!(main_only.len(), 1);
+    assert_eq!(PythonExtension.file_test_filter(file, &main_only), None);
+}
