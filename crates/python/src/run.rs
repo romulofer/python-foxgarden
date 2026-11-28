@@ -42,9 +42,9 @@ pub(crate) fn interpreter(project_root: &Path) -> PathBuf {
 pub(crate) fn command(project_root: &Path, run: &RunSpec) -> CommandSpec {
     let cwd = run.working_dir.clone().unwrap_or_else(|| project_root.to_path_buf());
     let mut spec = CommandSpec::new(interpreter(project_root), cwd)
-        .args(run.vm_args.split_whitespace())
+        .args(run.vm_arguments())
         .arg(run.entry_point.clone())
-        .args(run.program_args.split_whitespace())
+        .args(run.program_arguments())
         .env("PYTHONUNBUFFERED", "1");
     for (key, value) in &run.env {
         spec = spec.env(key.clone(), value.clone());
