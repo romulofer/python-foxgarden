@@ -10,7 +10,7 @@ use std::path::Path;
 use fg_extension::{
     TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
-    GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
+    CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
 };
 
 mod junit;
@@ -55,6 +55,7 @@ impl Extension for PythonExtension {
                 display_name: "Python".to_string(),
                 file_extensions: vec!["py".to_string(), "pyi".to_string(), "pyw".to_string()],
                 filename_patterns: Vec::new(),
+                comments: CommentTokens::line("#"),
             }],
             grammars: vec![GrammarContribution {
                 language_id: PYTHON.to_string(),
