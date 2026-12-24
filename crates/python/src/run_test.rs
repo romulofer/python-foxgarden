@@ -87,3 +87,10 @@ fn a_test_run_starts_without_the_report_of_the_last_one() {
     let _ = test_command(dir.path(), "/p/test_calc.py");
     assert!(!report.exists());
 }
+
+#[test]
+fn several_tests_are_arguments_of_one_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let command = test_command(dir.path(), "a.py::test_a\nb.py::test_b[1 2]");
+    assert_eq!(command.args[..4], ["-m", "pytest", "a.py::test_a", "b.py::test_b[1 2]"]);
+}

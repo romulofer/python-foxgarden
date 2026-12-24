@@ -122,3 +122,23 @@ fn a_frame_in_a_file_that_is_gone_has_no_location() {
     let dir = tempfile::tempdir().unwrap();
     assert!(failure_location(dir.path(), &failed("test_gone.py:4: AssertionError")).is_none());
 }
+
+#[test]
+fn failed_tests_are_named_by_their_node_ids() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("tests")).unwrap();
+    std::fs::write(dir.path().join("tests/test_calc.py"), "").unwrap();
+    let case = |classname: &str, name: &str| TestCase {
+        classname: classname.to_string(),
+        name: name.to_string(),
+        outcome: TestOutcome::Failed,
+        detail: None,
+    };
+    let (alone, in_a_class) = (case("tests.test_calc", "test_one[a.b]"), case("tests.test_calc.TestAdd", "test_two"));
+    assert_eq!(
+        failed_filter(dir.path(), &[&alone, &in_a_class]).as_deref(),
+        Some("tests/test_calc.py::test_one[a.b]\ntests/test_calc.py::TestAdd::test_two")
+    );
+    assert_eq!(failed_filter(dir.path(), &[&alone, &case("gone.test_x", "test_y")]), None);
+    assert_eq!(failed_filter(dir.path(), &[]), None);
+}

@@ -46,6 +46,26 @@ pub(crate) fn failure_location(project_root: &Path, case: &TestCase) -> Option<T
     })
 }
 
+/// The pytest node ids, one a line, of `failed`: `tests.test_calc.TestAdd` and
+/// `test_one[2]` are `tests/test_calc.py::TestAdd::test_one[2]`. `None` when a
+/// test's file is not found.
+pub(crate) fn failed_filter(project_root: &Path, failed: &[&TestCase]) -> Option<String> {
+    let mut ids = Vec::new();
+    for case in failed {
+        let parts: Vec<&str> = case.classname.split('.').collect();
+        let (file, classes) = (1..=parts.len()).rev().find_map(|end| {
+            let file = format!("{}.py", parts[..end].join("/"));
+            project_root.join(&file).is_file().then_some((file, &parts[end..]))
+        })?;
+        let id = [&[file.as_str()], classes, &[case.name.as_str()]].concat().join("::");
+        if id.contains(['\n', '\r']) {
+            return None;
+        }
+        ids.push(id);
+    }
+    (!ids.is_empty()).then(|| ids.join("\n"))
+}
+
 /// Parses one report. Pure.
 pub(crate) fn parse(xml: &str) -> Result<Vec<TestCase>, String> {
     let mut reader = Reader::from_str(xml);
