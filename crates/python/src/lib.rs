@@ -18,6 +18,7 @@ mod debug_variables;
 mod declared_types;
 mod environments;
 mod exceptions;
+mod formatter;
 mod junit;
 mod main_guard;
 mod run;
@@ -151,6 +152,10 @@ impl Extension for PythonExtension {
 
     fn project_setting_options(&self, setting_id: &str, project_root: &Path) -> Vec<ProjectSettingOption> {
         if setting_id == environments::ENVIRONMENT_SETTING { environments::found(project_root) } else { Vec::new() }
+    }
+
+    fn formatter(&self, language_id: &str, project_root: &Path, file: &Path) -> Option<Result<CommandSpec, String>> {
+        (language_id == PYTHON).then(|| formatter::formatter(project_root, file)).flatten()
     }
 
     fn run_command(&self, tool_id: &str, project_root: &Path, run: &RunSpec) -> Option<Result<CommandSpec, String>> {

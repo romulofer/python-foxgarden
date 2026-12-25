@@ -17,6 +17,7 @@ This checkout must sit beside `foxgarden`, which compiles it in.
 | Run marker | A ▶ on a module-level `if __name__ == "__main__":`, and on each pytest test (`test_*` functions, `Test*` or `unittest.TestCase` classes and their methods) in a `test_*.py` / `*_test.py` file, run as `python -m pytest <node id>` |
 | Tests | A pass/fail summary with a jump to each failure and a rerun of the failed ones, read from pytest's JUnit report; Test runs all that pytest collects |
 | Debugger | [`debugpy`](https://github.com/microsoft/debugpy), for a file and for tests: breakpoints with conditions, hit counts and log messages, pausing on exceptions (all, or only the classes you name), stepping, variables (on hover too), expressions |
+| Formatter | Ruff or Black, for Format Document (`Ctrl+Shift+I`) and Format on Save: the one the nearest `pyproject.toml` or `ruff.toml` configures, from the project's environment or the `PATH`; with neither configured, the one the environment holds |
 | Language server | [`jedi-language-server`](https://github.com/pappasam/jedi-language-server) (Jedi behind LSP): completion, hover, go to definition, references, rename, symbols |
 
 The project's interpreter is the one of the virtual environment in its folder
