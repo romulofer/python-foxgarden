@@ -26,7 +26,6 @@ fn the_server_serves_python_and_declares_the_binary_to_look_up() {
     let server = contribution();
     assert_eq!(server.language_ids, ["python"]);
     assert_eq!(server.binary_name, "jedi-language-server");
-    assert!(server.install.is_none(), "the user installs it");
 }
 
 #[test]
@@ -64,4 +63,22 @@ fn a_path_configured_in_settings_wins() {
     let dir = tempfile::tempdir().unwrap();
     environment(dir.path(), true);
     assert_eq!(resolve(&context(dir.path(), "/opt/jedi")).binary, PathBuf::from("/opt/jedi"));
+}
+
+#[cfg(not(windows))]
+#[test]
+fn an_installed_copy_goes_before_the_path_and_after_the_projects() {
+    let dir = tempfile::tempdir().unwrap();
+    let installed = PathBuf::from("/cache/jedi-language-server");
+    let context = ServerStartContext { installed_launcher: Some(installed.clone()), ..context(dir.path(), "") };
+    assert_eq!(resolve(&context).binary, installed);
+
+    // An environment without the server leaves it to the copy, which is told of it.
+    let bin = environment(dir.path(), false);
+    let started = resolve(&context);
+    assert_eq!(started.binary, installed);
+    assert_eq!(started.restart_key, bin.join("python").display().to_string());
+
+    environment(dir.path(), true);
+    assert_eq!(resolve(&context).binary, bin.join(JEDI_BINARY));
 }

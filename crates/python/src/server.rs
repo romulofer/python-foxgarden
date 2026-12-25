@@ -2,10 +2,12 @@
 //! Protocol — completion, hover, go to definition, references, rename and
 //! symbols, and the syntax errors Jedi's parser finds.
 //!
-//! Installed by the user (`pip install jedi-language-server`), not bundled: it
-//! is a Python package, and the project's own environment is where the user
-//! keeps their tools. It is found in the project's environment first (the
-//! chosen one, else the one in its folder), then on `PATH`, and a path configured in Settings wins over both.
+//! Installed by the user (`pip install jedi-language-server`, or in Settings >
+//! Language Servers…: `server_install`), not bundled: it is a Python package,
+//! and the project's own environment is where the user keeps their tools. It is
+//! found in the project's environment first (the chosen one, else the one in
+//! its folder), then where Settings installed it, then on `PATH`, and a path
+//! configured in Settings wins over all.
 
 use std::path::Path;
 
@@ -13,6 +15,7 @@ use fg_extension::{LanguageServerContribution, ResolvedServerStart, ServerStartC
 
 use crate::PYTHON;
 use crate::environments::{environment_program, environment_python};
+use crate::server_install;
 
 pub const JEDI: &str = "jedi";
 pub const JEDI_BINARY: &str = "jedi-language-server";
@@ -25,7 +28,7 @@ pub(crate) fn contribution() -> LanguageServerContribution {
         binary_name: JEDI_BINARY.to_string(),
         args: Vec::new(),
         initialization_options: None,
-        install: None,
+        install: Some(server_install::install()),
         virtual_documents: None,
         host_runtime: None,
     }
@@ -41,7 +44,9 @@ pub(crate) fn resolve(context: &ServerStartContext) -> ResolvedServerStart {
     let binary = if !configured.is_empty() {
         configured.into()
     } else {
-        root.and_then(|root| environment_program(root, JEDI_BINARY)).unwrap_or_else(|| JEDI_BINARY.into())
+        root.and_then(|root| environment_program(root, JEDI_BINARY))
+            .or_else(|| context.installed_launcher.clone())
+            .unwrap_or_else(|| JEDI_BINARY.into())
     };
     let environment = root.and_then(environment_python);
     ResolvedServerStart {

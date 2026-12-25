@@ -61,8 +61,8 @@ fn python_files_are_recognized_by_extension() {
 }
 
 #[test]
-fn the_extension_declares_that_it_starts_the_interpreter() {
-    assert_eq!(PythonExtension.capabilities(), vec![Capability::ProcessExec]);
+fn the_extension_declares_that_it_starts_the_interpreter_and_installs_the_server() {
+    assert_eq!(PythonExtension.capabilities(), [Capability::ProcessExec, Capability::DownloadFile]);
 }
 
 #[test]

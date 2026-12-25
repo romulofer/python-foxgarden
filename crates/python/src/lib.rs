@@ -24,6 +24,7 @@ mod linter;
 mod main_guard;
 mod run;
 mod server;
+mod server_install;
 mod test_entry;
 
 pub const PYTHON: &str = "python";
@@ -45,7 +46,15 @@ impl Extension for PythonExtension {
 
     /// The interpreter is a program this extension starts.
     fn capabilities(&self) -> Vec<Capability> {
-        vec![Capability::ProcessExec]
+        vec![Capability::ProcessExec, Capability::DownloadFile]
+    }
+
+    fn check_server_prerequisites(&self, _server_id: &str) -> Result<(), String> {
+        server_install::usable_python().map(|_| ())
+    }
+
+    fn server_install_commands(&self, _server_id: &str, folder: &Path) -> Result<Vec<CommandSpec>, String> {
+        server_install::commands(folder)
     }
 
     fn contributions(&self) -> Contributions {

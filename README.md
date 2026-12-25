@@ -28,10 +28,11 @@ virtualenvwrapper, Conda, pyenv or uv keeps elsewhere, an interpreter on the
 `PATH`, or any path typed. Runs, tests, the debugger and the language server all
 follow it.
 
-The language server is not bundled; install it with
-`pip install jedi-language-server`. FoxGarden looks for it in the project's
-environment, then on `PATH`; a path set in
-Settings ▸ Language Servers… wins over both. A project that has an
+The language server is not bundled; install it in Settings ▸ Language Servers…
+(into an environment of its own, with every package pinned by hash; needs Python
+3.10 or newer) or with `pip install jedi-language-server`. FoxGarden takes the
+one in the project's environment, else the installed one, else one on `PATH`; a
+path set in that dialog wins over all. A project that has an
 environment hands its interpreter to Jedi (`workspace.environmentPath`), so
 imports resolve against the packages the project installed.
 
