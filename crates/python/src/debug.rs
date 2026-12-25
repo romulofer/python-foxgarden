@@ -28,6 +28,7 @@ pub(crate) fn contribution() -> DebugAdapterContribution {
             exception_filter("userUnhandled", "Não capturadas pelo projeto, como as dos testes", "Not caught by the project, as in tests", false),
             exception_filter("raised", "Todas as do projeto", "All of the project's", false),
         ],
+        pauses_by_class: false,
     }
 }
 
