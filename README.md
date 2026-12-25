@@ -16,7 +16,7 @@ This checkout must sit beside `foxgarden`, which compiles it in.
 | Build tool | `python`, found by `pyproject.toml`, `requirements.txt`, `setup.py`, `setup.cfg`, `Pipfile` or `main.py`. There is nothing to compile, so a run launches at once, with the project's `.venv`/`venv` interpreter or `python3` (`python` on Windows), unbuffered so the run panel sees output as it happens |
 | Run marker | A ▶ on a module-level `if __name__ == "__main__":`, and on each pytest test (`test_*` functions, `Test*` or `unittest.TestCase` classes and their methods) in a `test_*.py` / `*_test.py` file, run as `python -m pytest <node id>` |
 | Tests | A pass/fail summary with a jump to each failure and a rerun of the failed ones, read from pytest's JUnit report; Test runs all that pytest collects |
-| Debugger | [`debugpy`](https://github.com/microsoft/debugpy), for a file and for tests: breakpoints with conditions, hit counts and log messages, pausing on exceptions, stepping, variables (on hover too), expressions |
+| Debugger | [`debugpy`](https://github.com/microsoft/debugpy), for a file and for tests: breakpoints with conditions, hit counts and log messages, pausing on exceptions (all, or only the classes you name), stepping, variables (on hover too), expressions |
 | Language server | [`jedi-language-server`](https://github.com/pappasam/jedi-language-server) (Jedi behind LSP): completion, hover, go to definition, references, rename, symbols |
 
 The language server is not bundled; install it with

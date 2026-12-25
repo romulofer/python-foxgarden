@@ -10,7 +10,7 @@ use std::path::Path;
 use fg_extension::{CommandSpec, DebugAdapterContribution, DebugAdapterStart, DebugAttach, DebugTarget, ExceptionFilter, LocalizedText};
 use serde_json::json;
 
-use crate::{PYTHON, run};
+use crate::{PYTHON, exceptions, run};
 
 pub const DEBUGPY: &str = "debugpy";
 
@@ -28,7 +28,8 @@ pub(crate) fn contribution() -> DebugAdapterContribution {
             exception_filter("userUnhandled", "Não capturadas pelo projeto, como as dos testes", "Not caught by the project, as in tests", false),
             exception_filter("raised", "Todas as do projeto", "All of the project's", false),
         ],
-        pauses_by_class: false,
+        pauses_by_class: true,
+        known_exceptions: exceptions::BUILT_IN.iter().map(|name| name.to_string()).collect(),
     }
 }
 

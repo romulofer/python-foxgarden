@@ -8,13 +8,15 @@
 use std::path::Path;
 
 use fg_extension::{
-    BuildTask, DebugAttach, DebugTarget, DebugVariablePath, TestCase, TestFailureLocation,
+    BuildTask, DebugAttach, DebugTarget, DebugVariablePath, ExceptionChoice, FreeMember, TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
     CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
 };
 
 mod debug;
 mod debug_variables;
+mod declared_types;
+mod exceptions;
 mod junit;
 mod main_guard;
 mod run;
@@ -111,6 +113,14 @@ impl Extension for PythonExtension {
 
     fn debug_attach_arguments(&self, adapter_id: &str, attach: &DebugAttach) -> Option<String> {
         (adapter_id == debug::DEBUGPY).then(|| debug::attach_arguments(attach))
+    }
+
+    fn debug_exception_arguments(&self, adapter_id: &str, chosen: &ExceptionChoice) -> Option<String> {
+        (adapter_id == debug::DEBUGPY && !chosen.classes.is_empty()).then(|| exceptions::arguments(chosen))
+    }
+
+    fn declared_types(&self, language_id: &str, path: &Path, source: &str) -> Vec<FreeMember> {
+        if language_id == PYTHON { declared_types::declared_types(path, source) } else { Vec::new() }
     }
 
     fn debug_variable_path(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize, paused_byte: usize) -> Option<DebugVariablePath> {
