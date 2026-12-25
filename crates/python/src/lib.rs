@@ -159,8 +159,8 @@ impl Extension for PythonExtension {
         (language_id == PYTHON).then(|| formatter::formatter(project_root, file)).flatten()
     }
 
-    fn linter(&self, language_id: &str, project_root: &Path, file: &Path) -> Option<Linter> {
-        (language_id == PYTHON).then(|| linter::linter(project_root, file)).flatten()
+    fn linters(&self, language_id: &str, project_root: &Path, file: &Path) -> Vec<Linter> {
+        (language_id == PYTHON).then(|| linter::linter(project_root, file)).flatten().into_iter().collect()
     }
 
     fn lint_findings(&self, _linter: &Linter, source: &str, stdout: &str, stderr: &str) -> Result<Vec<LintFinding>, String> {

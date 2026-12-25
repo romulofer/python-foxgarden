@@ -25,7 +25,7 @@ fn linter_in(project_root: &Path, file: &Path, on_path: &[PathBuf]) -> Option<Li
     let command = CommandSpec::new(find_ruff(project_root, on_path)?, project_root)
         .args(["check", "--force-exclude", "--output-format", "json", "--stdin-filename"])
         .args([file.display().to_string(), "-".to_string()]);
-    Some(Linter { name: "Ruff".to_string(), command })
+    Some(Linter { name: "Ruff".to_string(), command, reads_saved_file: false })
 }
 
 /// Reads the report Ruff wrote about `source`. Where there is none, what it says
