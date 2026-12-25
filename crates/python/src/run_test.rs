@@ -67,3 +67,22 @@ fn several_tests_are_arguments_of_one_run() {
     let command = test_command(dir.path(), "a.py::test_a\nb.py::test_b[1 2]");
     assert_eq!(command.args[..4], ["-m", "pytest", "a.py::test_a", "b.py::test_b[1 2]"]);
 }
+
+#[test]
+fn a_file_and_a_test_in_one_run_in_any_folder() {
+    for entry in ["/p/tool.py", "gui.pyw", "/p/test_a.py::TestA::test_x[a.b]"] {
+        assert!(is_script(entry), "{entry}");
+    }
+    for entry in ["/p/stub.pyi", "/p/App.java", "com.example.App", ""] {
+        assert!(!is_script(entry), "{entry}");
+    }
+}
+
+#[test]
+fn a_project_runs_its_main_file_whether_it_has_a_guard_or_not() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(main_file(dir.path()), None);
+    std::fs::write(dir.path().join("main.py"), "print('hi')\n").unwrap();
+    let main = main_file(dir.path()).unwrap();
+    assert_eq!((main.label.as_str(), Path::new(&main.entry_point)), ("main.py", dir.path().join("main.py").as_path()));
+}

@@ -171,6 +171,14 @@ impl Extension for PythonExtension {
         linter::findings(source, stdout, stderr)
     }
 
+    fn run_tool(&self, _project_root: &Path, entry_point: &str) -> Option<String> {
+        run::is_script(entry_point).then(|| PYTHON_TOOL.to_string())
+    }
+
+    fn project_entry_points(&self, project_root: &Path) -> Vec<RunTarget> {
+        run::main_file(project_root).into_iter().collect()
+    }
+
     fn run_command(&self, tool_id: &str, project_root: &Path, run: &RunSpec) -> Option<Result<CommandSpec, String>> {
         (tool_id == PYTHON_TOOL).then(|| Ok(run::command(project_root, run)))
     }
