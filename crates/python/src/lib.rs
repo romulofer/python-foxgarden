@@ -123,6 +123,10 @@ impl Extension for PythonExtension {
         (adapter_id == debug::DEBUGPY && !chosen.classes.is_empty()).then(|| exceptions::arguments(chosen))
     }
 
+    fn blocks_are_indented(&self, language_id: &str) -> bool {
+        language_id == PYTHON
+    }
+
     fn declared_types(&self, language_id: &str, path: &Path, source: &str) -> Vec<FreeMember> {
         if language_id == PYTHON { declared_types::declared_types(path, source) } else { Vec::new() }
     }
