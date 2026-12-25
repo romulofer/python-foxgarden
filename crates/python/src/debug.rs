@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use fg_extension::{CommandSpec, DebugAdapterContribution, DebugAdapterStart, DebugAttach, DebugTarget};
+use fg_extension::{CommandSpec, DebugAdapterContribution, DebugAdapterStart, DebugAttach, DebugTarget, ExceptionFilter, LocalizedText};
 use serde_json::json;
 
 use crate::{PYTHON, run};
@@ -23,7 +23,17 @@ pub(crate) fn contribution() -> DebugAdapterContribution {
             install: "pip install debugpy".to_string(),
         },
         also_debugs: Vec::new(),
+        exception_filters: vec![
+            exception_filter("uncaught", "Não capturadas", "Uncaught", true),
+            exception_filter("userUnhandled", "Não capturadas pelo projeto, como as dos testes", "Not caught by the project, as in tests", false),
+            exception_filter("raised", "Todas as do projeto", "All of the project's", false),
+        ],
     }
+}
+
+fn exception_filter(id: &str, pt: &str, en: &str, is_default: bool) -> ExceptionFilter {
+    let labels = vec![LocalizedText::new("pt-BR", pt), LocalizedText::new("en-US", en)];
+    ExceptionFilter { id: id.to_string(), labels, is_default }
 }
 
 pub(crate) fn adapter_command(project_root: &Path) -> CommandSpec {
