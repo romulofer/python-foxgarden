@@ -93,7 +93,7 @@ impl Extension for PythonExtension {
         if tool_id == PYTHON_TOOL { junit::results(project_root) } else { Vec::new() }
     }
 
-    fn failed_tests_filter(&self, tool_id: &str, project_root: &Path, failed: &[&TestCase]) -> Option<String> {
+    fn failed_tests_filter(&self, tool_id: &str, project_root: &Path, failed: &[&TestCase], _ran: Option<&str>) -> Option<String> {
         (tool_id == PYTHON_TOOL).then(|| junit::failed_filter(project_root, failed)).flatten()
     }
 
