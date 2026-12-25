@@ -15,6 +15,8 @@ This checkout must sit beside `foxgarden`, which compiles it in.
 | Grammar | `tree-sitter-python` with its own highlight query (`queries/highlights_python.scm`, forked unchanged), and the node kinds for sticky scroll, folding and import blocks |
 | Build tool | `python`, found by `pyproject.toml`, `requirements.txt`, `setup.py`, `setup.cfg`, `Pipfile` or `main.py`. There is nothing to compile, so a run launches at once, with the project's `.venv`/`venv` interpreter or `python3` (`python` on Windows), unbuffered so the run panel sees output as it happens |
 | Run marker | A ▶ on a module-level `if __name__ == "__main__":`, and on each pytest test (`test_*` functions, `Test*` or `unittest.TestCase` classes and their methods) in a `test_*.py` / `*_test.py` file, run as `python -m pytest <node id>` |
+| Tests | A pass/fail summary with a jump to each failure and a rerun of the failed ones, read from pytest's JUnit report; Test runs all that pytest collects |
+| Debugger | [`debugpy`](https://github.com/microsoft/debugpy), for a file and for tests: breakpoints with conditions, hit counts and log messages, stepping, variables (on hover too), expressions |
 | Language server | [`jedi-language-server`](https://github.com/pappasam/jedi-language-server) (Jedi behind LSP): completion, hover, go to definition, references, rename, symbols |
 
 The language server is not bundled; install it with
@@ -24,11 +26,16 @@ Settings ▸ Language Servers… wins over both. A project that has a virtual
 environment hands its interpreter to Jedi (`workspace.environmentPath`), so
 imports resolve against the packages the project installed.
 
+The debugger is not bundled either: the interpreter that runs the program has to
+import it, so install it in the project's environment with `pip install debugpy`.
+The processes a program starts are not debugged, which leaves out a server's code
+under a reloader (`flask run --debug`, `uvicorn --reload`, Django's `runserver`
+without `--noreload`).
+
 ## Not here yet
 
-A pass/fail summary of pytest runs, run configurations for scripts, a debugger (`debugpy`), a
-virtual-environment picker, a project scaffold and an installer for the language
-server.
+Debugging of subprocesses, pausing on exceptions, a virtual-environment picker, a
+project scaffold and an installer for the language server.
 
 ## Development
 

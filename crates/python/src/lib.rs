@@ -2,17 +2,19 @@
 //!
 //! Contributes the language (`.py`, `.pyi`, `.pyw`) and its tree-sitter grammar
 //! with a highlight query, a build tool that runs a file with the project's
-//! interpreter, run markers on a file's main guard and on its pytest tests, and Jedi as its language
-//! server.
+//! interpreter, run markers on a file's main guard and on its pytest tests, Jedi as its language
+//! server, and debugpy as its debugger.
 
 use std::path::Path;
 
 use fg_extension::{
-    TestCase, TestFailureLocation,
+    BuildTask, DebugAttach, DebugTarget, DebugVariablePath, TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
     CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
 };
 
+mod debug;
+mod debug_variables;
 mod junit;
 mod main_guard;
 mod run;
@@ -64,6 +66,7 @@ impl Extension for PythonExtension {
                 node_kinds: node_kinds(),
             }],
             language_servers: vec![server::contribution()],
+            debug_adapters: vec![debug::contribution()],
             // The Nerd Fonts devicons Python glyph.
             file_icons: vec![FileIcon { language_id: PYTHON.to_string(), glyph: '\u{e73c}' }],
             ..Contributions::default()
@@ -83,6 +86,35 @@ impl Extension for PythonExtension {
     /// pytest runs every test of a file named by its path alone.
     fn file_test_filter(&self, file: &Path, targets: &[RunTarget]) -> Option<String> {
         targets.iter().any(|target| target.kind != RunKind::Main).then(|| file.display().to_string())
+    }
+
+    /// pytest without a name runs all it collects. Nothing is compiled.
+    fn build_command(&self, tool_id: &str, project_root: &Path, task: BuildTask) -> Option<CommandSpec> {
+        (tool_id == PYTHON_TOOL && task == BuildTask::Test).then(|| run::test_command(project_root, ""))
+    }
+
+    /// They are the interpreter's, as they are for a file.
+    fn with_test_runtime_arguments(&self, tool_id: &str, mut command: CommandSpec, arguments: &[String]) -> Option<Result<CommandSpec, String>> {
+        (tool_id == PYTHON_TOOL).then(|| {
+            command.args.splice(0..0, arguments.iter().cloned());
+            Ok(command)
+        })
+    }
+
+    fn debug_command(&self, tool_id: &str, project_root: &Path, target: DebugTarget<'_>, port: u16) -> Option<Result<CommandSpec, String>> {
+        (tool_id == PYTHON_TOOL).then(|| Ok(debug::command(project_root, target, port)))
+    }
+
+    fn debug_adapter_command(&self, adapter_id: &str, project_root: &Path) -> Option<Result<CommandSpec, String>> {
+        (adapter_id == debug::DEBUGPY).then(|| Ok(debug::adapter_command(project_root)))
+    }
+
+    fn debug_attach_arguments(&self, adapter_id: &str, attach: &DebugAttach) -> Option<String> {
+        (adapter_id == debug::DEBUGPY).then(|| debug::attach_arguments(attach))
+    }
+
+    fn debug_variable_path(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize, paused_byte: usize) -> Option<DebugVariablePath> {
+        (language_id == PYTHON).then(|| debug_variables::variable_path(tree, source, byte, paused_byte)).flatten()
     }
 
     fn test_command(&self, tool_id: &str, project_root: &Path, filter: &str) -> Option<CommandSpec> {
