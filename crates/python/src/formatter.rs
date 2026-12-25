@@ -50,31 +50,45 @@ fn formatter_in(project_root: &Path, file: &Path, on_path: &[PathBuf]) -> Option
             .find_map(|tool| Some((tool, environment_program(project_root, tool.program())?)))?;
         return Some(command(tool, program));
     };
-    let name = format!("{}{}", tool.program(), std::env::consts::EXE_SUFFIX);
-    let found = environment_program(project_root, tool.program())
-        .or_else(|| on_path.iter().map(|folder| folder.join(&name)).find(|program| program.is_file()));
-    Some(match found {
+    Some(match find(tool, project_root, on_path) {
         Some(program) => command(tool, program),
         None => Err(format!("the project is formatted by {}, which is neither in its environment nor on the PATH", tool.program())),
     })
+}
+
+/// The project's own Ruff, else the one in a folder of `on_path`.
+pub(crate) fn find_ruff(project_root: &Path, on_path: &[PathBuf]) -> Option<PathBuf> {
+    find(Tool::Ruff, project_root, on_path)
+}
+
+fn find(tool: Tool, project_root: &Path, on_path: &[PathBuf]) -> Option<PathBuf> {
+    let name = format!("{}{}", tool.program(), std::env::consts::EXE_SUFFIX);
+    environment_program(project_root, tool.program())
+        .or_else(|| on_path.iter().map(|folder| folder.join(&name)).find(|program| program.is_file()))
 }
 
 /// The tool the configuration nearest to `file` is of. Where both are
 /// configured it is Black: Ruff then checks the code and does not format it.
 fn configured(project_root: &Path, file: &Path) -> Option<Tool> {
     file.ancestors().skip(1).take_while(|folder| folder.starts_with(project_root)).find_map(|folder| {
-        let config = std::fs::read_to_string(folder.join("pyproject.toml")).unwrap_or_default();
-        let has_table = |table: &str| {
-            config.lines().filter_map(|line| line.trim().strip_prefix('[')).any(|name| {
-                name.strip_prefix(table).is_some_and(|rest| rest.starts_with([']', '.']))
-            })
-        };
-        if has_table("tool.black") && !has_table("tool.ruff.format") {
+        if has_table(folder, "tool.black") && !has_table(folder, "tool.ruff.format") {
             return Some(Tool::Black);
         }
-        let has_ruff = has_table("tool.ruff") || ["ruff.toml", ".ruff.toml"].iter().any(|name| folder.join(name).is_file());
-        has_ruff.then_some(Tool::Ruff)
+        is_configured_for_ruff(folder).then_some(Tool::Ruff)
     })
+}
+
+pub(crate) fn is_configured_for_ruff(folder: &Path) -> bool {
+    has_table(folder, "tool.ruff") || ["ruff.toml", ".ruff.toml"].iter().any(|name| folder.join(name).is_file())
+}
+
+/// Whether the `pyproject.toml` of `folder` has the `table` or one inside of it.
+fn has_table(folder: &Path, table: &str) -> bool {
+    let config = std::fs::read_to_string(folder.join("pyproject.toml")).unwrap_or_default();
+    config
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix('['))
+        .any(|name| name.strip_prefix(table).is_some_and(|rest| rest.starts_with([']', '.'])))
 }
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ use std::path::Path;
 use fg_extension::{
     BuildTask, DebugAttach, DebugTarget, DebugVariablePath, ExceptionChoice, FreeMember, ProjectSettingOption, TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
-    CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
+    CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, LintFinding, Linter, NodeKinds, RunKind, RunSpec, RunTarget,
 };
 
 mod debug;
@@ -20,6 +20,7 @@ mod environments;
 mod exceptions;
 mod formatter;
 mod junit;
+mod linter;
 mod main_guard;
 mod run;
 mod server;
@@ -156,6 +157,14 @@ impl Extension for PythonExtension {
 
     fn formatter(&self, language_id: &str, project_root: &Path, file: &Path) -> Option<Result<CommandSpec, String>> {
         (language_id == PYTHON).then(|| formatter::formatter(project_root, file)).flatten()
+    }
+
+    fn linter(&self, language_id: &str, project_root: &Path, file: &Path) -> Option<Linter> {
+        (language_id == PYTHON).then(|| linter::linter(project_root, file)).flatten()
+    }
+
+    fn lint_findings(&self, _linter: &Linter, source: &str, stdout: &str, stderr: &str) -> Result<Vec<LintFinding>, String> {
+        linter::findings(source, stdout, stderr)
     }
 
     fn run_command(&self, tool_id: &str, project_root: &Path, run: &RunSpec) -> Option<Result<CommandSpec, String>> {
