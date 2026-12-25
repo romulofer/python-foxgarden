@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::*;
 
 fn spec(entry_point: &str) -> RunSpec {
@@ -5,35 +7,6 @@ fn spec(entry_point: &str) -> RunSpec {
         entry_point: entry_point.to_string(),
         ..RunSpec::default()
     }
-}
-
-#[test]
-fn a_project_without_an_environment_uses_the_interpreter_on_the_path() {
-    let dir = tempfile::tempdir().unwrap();
-    let expected = if cfg!(windows) { "python" } else { "python3" };
-    assert_eq!(interpreter(dir.path()), PathBuf::from(expected));
-}
-
-#[cfg(not(windows))]
-#[test]
-fn a_virtual_environment_in_the_project_wins() {
-    let dir = tempfile::tempdir().unwrap();
-    let python = dir.path().join(".venv/bin/python");
-    std::fs::create_dir_all(python.parent().unwrap()).unwrap();
-    std::fs::write(&python, "").unwrap();
-    assert_eq!(interpreter(dir.path()), python);
-}
-
-#[cfg(not(windows))]
-#[test]
-fn dot_venv_is_preferred_over_venv() {
-    let dir = tempfile::tempdir().unwrap();
-    for env in ["venv", ".venv"] {
-        let python = dir.path().join(env).join("bin/python");
-        std::fs::create_dir_all(python.parent().unwrap()).unwrap();
-        std::fs::write(python, "").unwrap();
-    }
-    assert_eq!(interpreter(dir.path()), dir.path().join(".venv/bin/python"));
 }
 
 #[test]

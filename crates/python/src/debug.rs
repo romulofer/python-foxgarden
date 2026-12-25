@@ -10,7 +10,7 @@ use std::path::Path;
 use fg_extension::{CommandSpec, DebugAdapterContribution, DebugAdapterStart, DebugAttach, DebugTarget, ExceptionFilter, LocalizedText};
 use serde_json::json;
 
-use crate::{PYTHON, exceptions, run};
+use crate::{PYTHON, environments, exceptions, run};
 
 pub const DEBUGPY: &str = "debugpy";
 
@@ -39,7 +39,7 @@ fn exception_filter(id: &str, pt: &str, en: &str, is_default: bool) -> Exception
 }
 
 pub(crate) fn adapter_command(project_root: &Path) -> CommandSpec {
-    CommandSpec::new(run::interpreter(project_root), project_root.to_path_buf()).args(["-m", "debugpy.adapter"])
+    CommandSpec::new(environments::interpreter(project_root), project_root.to_path_buf()).args(["-m", "debugpy.adapter"])
 }
 
 /// What the adapter is to do: wait for the program, stay out of the libraries'

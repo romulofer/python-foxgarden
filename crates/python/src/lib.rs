@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use fg_extension::{
-    BuildTask, DebugAttach, DebugTarget, DebugVariablePath, ExceptionChoice, FreeMember, TestCase, TestFailureLocation,
+    BuildTask, DebugAttach, DebugTarget, DebugVariablePath, ExceptionChoice, FreeMember, ProjectSettingOption, TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
     CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, NodeKinds, RunKind, RunSpec, RunTarget,
 };
@@ -16,6 +16,7 @@ use fg_extension::{
 mod debug;
 mod debug_variables;
 mod declared_types;
+mod environments;
 mod exceptions;
 mod junit;
 mod main_guard;
@@ -71,6 +72,7 @@ impl Extension for PythonExtension {
             debug_adapters: vec![debug::contribution()],
             // The Nerd Fonts devicons Python glyph.
             file_icons: vec![FileIcon { language_id: PYTHON.to_string(), glyph: '\u{e73c}' }],
+            project_settings: vec![environments::setting()],
             ..Contributions::default()
         }
     }
@@ -145,6 +147,10 @@ impl Extension for PythonExtension {
 
     fn resolve_server_start(&self, server_id: &str, context: &ServerStartContext) -> Option<Result<ResolvedServerStart, String>> {
         (server_id == server::JEDI).then(|| Ok(server::resolve(context)))
+    }
+
+    fn project_setting_options(&self, setting_id: &str, project_root: &Path) -> Vec<ProjectSettingOption> {
+        if setting_id == environments::ENVIRONMENT_SETTING { environments::found(project_root) } else { Vec::new() }
     }
 
     fn run_command(&self, tool_id: &str, project_root: &Path, run: &RunSpec) -> Option<Result<CommandSpec, String>> {

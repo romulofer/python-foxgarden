@@ -4,15 +4,15 @@
 //!
 //! Installed by the user (`pip install jedi-language-server`), not bundled: it
 //! is a Python package, and the project's own environment is where the user
-//! keeps their tools. It is found in the project's virtual environment first,
-//! then on `PATH`, and a path configured in Settings wins over both.
+//! keeps their tools. It is found in the project's environment first (the
+//! chosen one, else the one in its folder), then on `PATH`, and a path configured in Settings wins over both.
 
 use std::path::Path;
 
 use fg_extension::{LanguageServerContribution, ResolvedServerStart, ServerStartContext};
 
 use crate::PYTHON;
-use crate::run::{environment_program, environment_python};
+use crate::environments::{environment_program, environment_python};
 
 pub const JEDI: &str = "jedi";
 pub const JEDI_BINARY: &str = "jedi-language-server";
