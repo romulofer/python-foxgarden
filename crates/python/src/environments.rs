@@ -63,6 +63,19 @@ pub(crate) fn environment_program(project_root: &Path, name: &str) -> Option<Pat
 /// The interpreter the project's settings name. One that is not on this machine
 /// (the file travels with the project) is as good as none; a folder that is, but
 /// holds no interpreter, is not passed over: the run then says what is missing.
+/// Where the project's interpreter looks for what is imported, without what is
+/// inside the project, which is read as its own: Python's library and the
+/// packages installed.
+pub(crate) fn library_folders(project_root: &Path) -> Vec<PathBuf> {
+    // `sys` is a part of the interpreter: a file of the project is not taken for it.
+    let mut command = std::process::Command::new(interpreter(project_root));
+    let output = command.args(["-c", "import sys; print('\\n'.join(sys.path))"]).current_dir(project_root).env("PYTHONIOENCODING", "utf-8").output();
+    let Ok(output) = output else { return Vec::new() };
+    let listed = String::from_utf8_lossy(&output.stdout);
+    let folders = listed.lines().filter(|line| !line.is_empty()).map(PathBuf::from);
+    folders.filter(|folder| folder.is_absolute() && folder.is_dir() && !folder.starts_with(project_root)).collect()
+}
+
 fn chosen(project_root: &Path) -> Option<PathBuf> {
     let text = std::fs::read_to_string(project_root.join(PROJECT_CONFIG_FILE)).ok()?;
     let config: serde_json::Value = serde_json::from_str(&text).ok()?;

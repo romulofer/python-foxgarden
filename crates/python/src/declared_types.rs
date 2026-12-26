@@ -45,7 +45,7 @@ fn class_name(code: &str) -> Option<&str> {
 /// is in: `shop.orders`.
 fn module_of(path: &Path) -> String {
     let mut parts = vec![path.file_stem().unwrap_or_default().to_string_lossy().into_owned()];
-    for folder in path.ancestors().skip(1).take_while(|folder| folder.join("__init__.py").is_file()) {
+    for folder in path.ancestors().skip(1).take_while(|folder| is_package(folder)) {
         parts.push(folder.file_name().unwrap_or_default().to_string_lossy().into_owned());
     }
     if parts.len() > 1 && parts[0] == "__init__" {
@@ -53,6 +53,11 @@ fn module_of(path: &Path) -> String {
     }
     parts.reverse();
     parts.join(".")
+}
+
+/// Whether `folder` is a package, one of stubs included.
+fn is_package(folder: &Path) -> bool {
+    ["__init__.py", "__init__.pyi"].iter().any(|file| folder.join(file).is_file())
 }
 
 fn class(name: &str, qualified_name: String) -> FreeMember {

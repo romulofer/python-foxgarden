@@ -161,3 +161,19 @@ fn what_this_machine_has() {
         println!("{line}");
     }
 }
+
+/// Python's own library, at least, wherever this runs.
+#[cfg(unix)]
+#[test]
+fn the_libraries_are_where_the_interpreter_looks() {
+    let project = tempfile::tempdir().unwrap();
+    // A module of the project's that has the name of one that is asked.
+    std::fs::write(project.path().join("os.py"), "raise SystemExit(1)\n").unwrap();
+    let folders = library_folders(project.path());
+    if !std::process::Command::new("python3").arg("--version").output().is_ok_and(|output| output.status.success()) {
+        assert!(folders.is_empty());
+        return;
+    }
+    assert!(folders.iter().any(|folder| folder.join("json/__init__.py").is_file()), "{folders:?}");
+    assert!(folders.iter().all(|folder| !folder.starts_with(project.path())));
+}

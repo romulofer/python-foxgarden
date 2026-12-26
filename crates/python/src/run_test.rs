@@ -18,6 +18,7 @@ fn the_file_runs_with_flags_before_it_and_arguments_after() {
         program_args: "--port 80".to_string(),
         env: vec![("MODE".to_string(), "test".to_string())],
         working_dir: None,
+        file: None,
     };
     let command = command(dir.path(), &run);
     assert_eq!(command.args, ["-X", "dev", "/p/app.py", "--port", "80"]);

@@ -52,6 +52,7 @@ pub(crate) fn resolve(context: &ServerStartContext) -> ResolvedServerStart {
     ResolvedServerStart {
         binary,
         args: Vec::new(),
+        env: Vec::new(),
         initialization_options: environment.as_deref().map(initialization_options),
         // A session started before the project grew an environment is replaced
         // by one that knows about it.

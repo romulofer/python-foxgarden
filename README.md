@@ -16,9 +16,11 @@ This checkout must sit beside `foxgarden`, which compiles it in.
 | Build tool | `python`, found by `pyproject.toml`, `requirements.txt`, `setup.py`, `setup.cfg`, `Pipfile` or `main.py`. There is nothing to compile, so a run launches at once, with the project's interpreter (below) or `python3` (`python` on Windows), unbuffered so the run panel sees output as it happens |
 | Run marker | A ▶ on a module-level `if __name__ == "__main__":`, and on each pytest test (`test_*` functions, `Test*` or `unittest.TestCase` classes and their methods) in a `test_*.py` / `*_test.py` file, run as `python -m pytest <node id>`. Both run in a folder with none of the files above too, and so does any `.py` through Run ▸ Run File, guard or not; Run Project takes `main.py` without it open |
 | Tests | A pass/fail summary with a jump to each failure and a rerun of the failed ones, read from pytest's JUnit report; Test runs all that pytest collects |
-| Debugger | [`debugpy`](https://github.com/microsoft/debugpy), for a file and for tests: breakpoints with conditions, hit counts and log messages, pausing on exceptions (all, or only the classes you name), stepping, variables (on hover too), expressions |
+| Debugger | [`debugpy`](https://github.com/microsoft/debugpy), for a file and for tests: breakpoints with conditions, hit counts and log messages, pausing on exceptions (all, or only the classes you name, those of the project, of Python's library and of the installed packages offered), stepping, variables (on hover too), expressions |
 | Formatter | Ruff or Black, for Format Document (`Ctrl+Shift+I`) and Format on Save: the one the nearest `pyproject.toml` or `ruff.toml` configures, from the project's environment or the `PATH`; with neither configured, the one the environment holds |
-| Linter | Ruff, with Settings ▸ *Show Problems of the Project's Linter* on: its problems and fixes (`Alt+Enter`), where the project configures it or has it in its environment |
+| Linters | Ruff, Flake8, Pylint and mypy, with Settings ▸ *Show Problems of the Project's Linter* on: their problems and Ruff's fixes (`Alt+Enter`), where the project configures them or has them in its environment |
+| New projects | A plain one, Flask or FastAPI, each with a test |
+| Scripts | A file without an extension whose `#!` names Python is Python, and runs |
 | Language server | [`jedi-language-server`](https://github.com/pappasam/jedi-language-server) (Jedi behind LSP): completion, hover, go to definition, references, rename, symbols |
 
 The project's interpreter is the one of the virtual environment in its folder
@@ -38,14 +40,9 @@ imports resolve against the packages the project installed.
 
 The debugger is not bundled either: the interpreter that runs the program has to
 import it, so install it in the project's environment with `pip install debugpy`.
-The processes a program starts are not debugged, which leaves out a server's code
-under a reloader (`flask run --debug`, `uvicorn --reload`, Django's `runserver`
-without `--noreload`).
-
-## Not here yet
-
-Debugging of subprocesses, a
-project scaffold and an installer for the language server.
+The Python processes that a program starts are debugged too: a pool's workers, a
+server's code under a reloader (`flask run --debug`, `uvicorn --reload`, Django's
+`runserver`).
 
 ## Development
 

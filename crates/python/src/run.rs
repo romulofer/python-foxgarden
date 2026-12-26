@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use fg_extension::{CommandSpec, RunKind, RunSpec, RunTarget};
+use fg_extension::{CommandSpec, RunKind, RunSpec, RunTarget, interpreter_of_file};
 
 use crate::environments::interpreter;
 use crate::junit;
@@ -29,7 +29,10 @@ pub(crate) fn command(project_root: &Path, run: &RunSpec) -> CommandSpec {
 /// runs it, in a folder of any kind. A stub (`.pyi`) holds nothing to run.
 pub(crate) fn is_script(entry_point: &str) -> bool {
     let file = entry_point.split("::").next().unwrap_or_default();
-    Path::new(file).extension().is_some_and(|extension| extension == "py" || extension == "pyw")
+    match Path::new(file).extension() {
+        Some(extension) => extension == "py" || extension == "pyw",
+        None => interpreter_of_file(Path::new(file)).is_some_and(|name| name == "python" || name == "pypy"),
+    }
 }
 
 /// The project's `main.py`, which it runs with or without a main guard.

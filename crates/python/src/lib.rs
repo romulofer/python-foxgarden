@@ -5,12 +5,12 @@
 //! interpreter, run markers on a file's main guard and on its pytest tests, Jedi as its language
 //! server, and debugpy as its debugger.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use fg_extension::{
     BuildTask, DebugAttach, DebugTarget, DebugVariablePath, ExceptionChoice, FreeMember, ProjectSettingOption, TestCase, TestFailureLocation,
     BuildToolContribution, ResolvedServerStart, ServerStartContext, CURRENT_SCHEMA_VERSION, Capability, CommandSpec, Contributions, Extension, ExtensionManifest, FileIcon,
-    CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, LintFinding, Linter, NodeKinds, RunKind, RunSpec, RunTarget,
+    CommentTokens, GrammarContribution, GrammarSource, LanguageContribution, LanguageId, LintFinding, Linter, NodeKinds, RunKind, RunSpec, RunTarget, ScaffoldSpec, ScriptInterpreters,
 };
 
 mod debug;
@@ -23,6 +23,7 @@ mod junit;
 mod linter;
 mod main_guard;
 mod run;
+mod scaffold;
 mod server;
 mod server_install;
 mod test_entry;
@@ -81,6 +82,8 @@ impl Extension for PythonExtension {
             }],
             language_servers: vec![server::contribution()],
             debug_adapters: vec![debug::contribution()],
+            script_interpreters: vec![ScriptInterpreters::new(PYTHON, &["python", "pypy"])],
+            scaffolds: scaffold::contributions(),
             // The Nerd Fonts devicons Python glyph.
             file_icons: vec![FileIcon { language_id: PYTHON.to_string(), glyph: '\u{e73c}' }],
             project_settings: vec![environments::setting()],
@@ -117,10 +120,10 @@ impl Extension for PythonExtension {
     }
 
     fn debug_command(&self, tool_id: &str, project_root: &Path, target: DebugTarget<'_>, port: u16) -> Option<Result<CommandSpec, String>> {
-        (tool_id == PYTHON_TOOL).then(|| Ok(debug::command(project_root, target, port)))
+        (tool_id == PYTHON_TOOL).then(|| debug::command(project_root, target, port)).flatten().map(Ok)
     }
 
-    fn debug_adapter_command(&self, adapter_id: &str, project_root: &Path) -> Option<Result<CommandSpec, String>> {
+    fn debug_adapter_command(&self, adapter_id: &str, project_root: &Path, _launcher: Option<&Path>) -> Option<Result<CommandSpec, String>> {
         (adapter_id == debug::DEBUGPY).then(|| Ok(debug::adapter_command(project_root)))
     }
 
@@ -138,6 +141,14 @@ impl Extension for PythonExtension {
 
     fn declared_types(&self, language_id: &str, path: &Path, source: &str) -> Vec<FreeMember> {
         if language_id == PYTHON { declared_types::declared_types(path, source) } else { Vec::new() }
+    }
+
+    fn library_folders(&self, language_id: &str, project_root: &Path) -> Vec<PathBuf> {
+        if language_id == PYTHON { environments::library_folders(project_root) } else { Vec::new() }
+    }
+
+    fn scaffold_files(&self, spec: &ScaffoldSpec) -> Option<Vec<(PathBuf, String)>> {
+        scaffold::scaffold_files(spec)
     }
 
     fn debug_variable_path(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize, paused_byte: usize) -> Option<DebugVariablePath> {
@@ -173,11 +184,15 @@ impl Extension for PythonExtension {
     }
 
     fn linters(&self, language_id: &str, project_root: &Path, file: &Path) -> Vec<Linter> {
-        (language_id == PYTHON).then(|| linter::linter(project_root, file)).flatten().into_iter().collect()
+        if language_id == PYTHON { linter::linters(project_root, file) } else { Vec::new() }
     }
 
-    fn lint_findings(&self, _linter: &Linter, source: &str, stdout: &str, stderr: &str) -> Result<Vec<LintFinding>, String> {
-        linter::findings(source, stdout, stderr)
+    fn lint_findings(&self, linter: &Linter, source: &str, stdout: &str, stderr: &str) -> Result<Vec<LintFinding>, String> {
+        linter::findings(linter, source, stdout, stderr)
+    }
+
+    fn is_linter_config(&self, file: &Path) -> bool {
+        linter::is_config(file)
     }
 
     fn run_tool(&self, _project_root: &Path, entry_point: &str) -> Option<String> {

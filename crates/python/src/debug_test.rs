@@ -2,11 +2,11 @@ use fg_extension::RunSpec;
 
 use super::*;
 
-const DEBUGGER: &str = "-Xfrozen_modules=off -m debugpy --connect 127.0.0.1:5005 --wait-for-client --configure-subProcess False";
+const DEBUGGER: &str = "-Xfrozen_modules=off -m debugpy --connect 127.0.0.1:5005 --wait-for-client";
 
 fn arguments(target: DebugTarget) -> String {
     let dir = tempfile::tempdir().unwrap();
-    command(dir.path(), target, 5005).args.join(" ")
+    command(dir.path(), target, 5005).unwrap().args.join(" ")
 }
 
 #[test]
@@ -30,7 +30,7 @@ fn tests_run_under_the_debugger_as_they_do_without() {
 
 #[test]
 fn the_adapter_waits_for_the_program_where_it_is_told() {
-    let attach = DebugAttach { host: "127.0.0.1".to_string(), port: 0, source_roots: Vec::new() };
+    let attach = DebugAttach { host: "127.0.0.1".to_string(), port: 0, project: None, source_roots: Vec::new() };
     let arguments: serde_json::Value = serde_json::from_str(&attach_arguments(&attach)).unwrap();
     assert_eq!(arguments["listen"], json!({ "host": "127.0.0.1", "port": 0 }));
 }

@@ -20,9 +20,11 @@ pub(crate) fn contribution() -> DebugAdapterContribution {
         adapter_id: DEBUGPY.to_string(),
         start: DebugAdapterStart::Process {
             waiting_event: "debugpyWaitingForServer".to_string(),
+            child_event: Some("debugpyAttach".to_string()),
             install: "pip install debugpy".to_string(),
         },
         also_debugs: Vec::new(),
+        also_reads: Vec::new(),
         exception_filters: vec![
             exception_filter("uncaught", "Não capturadas", "Uncaught", true),
             exception_filter("userUnhandled", "Não capturadas pelo projeto, como as dos testes", "Not caught by the project, as in tests", false),
@@ -56,11 +58,12 @@ pub(crate) fn attach_arguments(attach: &DebugAttach) -> String {
 
 /// The process that runs `target` and connects to the debugger on `port` before
 /// the first line of the project's.
-pub(crate) fn command(project_root: &Path, target: DebugTarget<'_>, port: u16) -> CommandSpec {
+pub(crate) fn command(project_root: &Path, target: DebugTarget<'_>, port: u16) -> Option<CommandSpec> {
     let (mut spec, interpreter_options) = match target {
         DebugTarget::Program(run) => (run::command(project_root, run), run.vm_arguments().len()),
         DebugTarget::Tests(filter) => (run::test_command(project_root, filter), 0),
         DebugTarget::AllTests => (run::test_command(project_root, ""), 0),
+        DebugTarget::Task(_) => return None,
     };
     let debugger = [
         // Python 3.11 and later keep parts of the standard library where the
@@ -71,13 +74,10 @@ pub(crate) fn command(project_root: &Path, target: DebugTarget<'_>, port: u16) -
         "--connect",
         &format!("127.0.0.1:{port}"),
         "--wait-for-client",
-        // The processes the program starts would each wait for a session of their own.
-        "--configure-subProcess",
-        "False",
     ]
     .map(str::to_string);
     spec.args.splice(interpreter_options..interpreter_options, debugger);
-    spec
+    Some(spec)
 }
 
 #[cfg(test)]
