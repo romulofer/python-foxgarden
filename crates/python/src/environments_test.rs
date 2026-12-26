@@ -99,8 +99,9 @@ fn environments_of_the_project_are_offered_by_their_name_with_their_version() {
     environment(&dir.path().join("model_venv"), "implementation = CPython\nversion_info = 3.11.6.final.0\n");
     environment(&dir.path().join("unversioned"), "home = /usr/bin\n");
     // A folder with a script of that name in it is no environment.
-    std::fs::create_dir_all(dir.path().join("tools/bin")).unwrap();
-    std::fs::write(dir.path().join("tools").join(INTERPRETERS[0]), "").unwrap();
+    let script = dir.path().join("tools").join(INTERPRETERS[0]);
+    std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+    std::fs::write(script, "").unwrap();
     // An environment whose interpreter was removed.
     std::fs::create_dir(dir.path().join("broken")).unwrap();
     std::fs::write(dir.path().join("broken/pyvenv.cfg"), "version = 3.8.1").unwrap();
@@ -118,7 +119,8 @@ fn those_kept_elsewhere_follow_the_ones_made_for_the_project_first() {
     environment(&kept.path().join("envs/another"), "version = 3.10.1");
     environment(&kept.path().join("envs/shop-x1"), "version = 3.12.3");
     std::fs::write(kept.path().join("envs/shop-x1/.project"), format!("{}\n", dir.path().display())).unwrap();
-    // An install rather than an environment: its library's folder has the version.
+    // An install rather than an environment: its library's folder has the version
+    // (on Windows it is just `Lib`).
     let install = kept.path().join("versions/mine");
     environment(&install, "");
     std::fs::remove_file(install.join("pyvenv.cfg")).unwrap();
@@ -127,7 +129,7 @@ fn those_kept_elsewhere_follow_the_ones_made_for_the_project_first() {
     let shared = [kept.path().join("missing"), kept.path().join("envs"), kept.path().join("versions")];
     assert_eq!(
         shown(&found_in(dir.path(), &shared, &[]), kept.path()),
-        ["Python 3.12.3 envs/shop-x1", "Python 3.10.1 envs/another", "Python 3.13 versions/mine"]
+        ["Python 3.12.3 envs/shop-x1", "Python 3.10.1 envs/another", if cfg!(windows) { "Python versions/mine" } else { "Python 3.13 versions/mine" }]
     );
 }
 
